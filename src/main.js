@@ -1,5 +1,4 @@
 import heic2any from "heic2any";
-import { zipSync, strToU8 } from "fflate";
 import "./style.css";
 
 const $ = (s, root=document) => root.querySelector(s);
@@ -74,6 +73,7 @@ function shell() {
  <dialog id="adminDialog"><div id="adminContent"></div></dialog>`;
  bind();
  loadGallery();
+ loadSettings();
 }
 
 function fileKind(f) { return f.type.startsWith("video/") || /\.(mp4|mov)$/i.test(f.name) ? "video" : "photo"; }
@@ -94,20 +94,19 @@ function bind() {
  $("#uploadForm").addEventListener("submit",async e=>{
   e.preventDefault(); if(!chosen.length)return; send.disabled=true; send.textContent="Enviando…"; err.textContent=""; $("#uploadStatus").textContent="";
   try {
-   const form=e.currentTarget, name=form.elements.name.value, message=form.elements.message.value;
+   const form=e.currentTarget,name=form.elements.name.value,message=form.elements.message.value;
    let sent=0;
-   for(const file of chosen) {
-    const data=new FormData(); data.append("name",name); data.append("message",message); data.append("files",file,file.name);
-    if (/\\.(heic|heif)$/i.test(file.name) || file.type==="image/heic" || file.type==="image/heif") {
-      try { const converted=await heic2any({blob:file,toType:"image/jpeg",quality:0.78}); const blob=Array.isArray(converted)?converted[0]:converted; data.append("preview",blob,`${file.name}.preview.jpg`); }
-      catch { /* O original continua sendo enviado; alguns navegadores não conseguem converter HEIC. */ }
-    }
-    const r=await fetch("/api/upload",{method:"POST",body:data}); const d=await r.json();
-    if(!r.ok) throw new Error(d.error||`Não foi possível enviar ${file.name}.`);
-    sent++; $("#uploadStatus").textContent=`Enviando… ${sent} de ${chosen.length}`;
+   for(const file of chosen){
+    const prepared=await fetch("/api/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:file.name,mimeType:file.type,size:file.size,name,message})});
+    const ticket=await prepared.json();if(!prepared.ok)throw new Error(ticket.error||`Não foi possível preparar ${file.name}.`);
+    const uploaded=await fetch(ticket.signedUrl,{method:"PUT",headers:{"Content-Type":file.type||"application/octet-stream","x-upsert":"false"},body:file});
+    if(!uploaded.ok)throw new Error(`Falha ao enviar ${file.name} para o armazenamento.`);
+    const confirmed=await fetch("/api/upload-confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ticket.id})});
+    const result=await confirmed.json();if(!confirmed.ok)throw new Error(result.error||`Não foi possível confirmar ${file.name}.`);
+    sent++;$("#uploadStatus").textContent=`Enviando… ${sent} de ${chosen.length}`;
    }
-   form.reset(); chosen=[]; previews.innerHTML=""; $("#uploadStatus").textContent="Foto enviada! Obrigado por compartilhar este momento com a gente."; await loadGallery();
-  } catch(ex) {err.textContent=ex.message;} finally {send.disabled=!chosen.length;send.textContent="Enviar lembranças";}
+   form.reset();chosen=[];previews.innerHTML="";$("#uploadStatus").textContent="Foto enviada! Obrigado por compartilhar este momento com a gente.";await loadGallery();
+  }catch(ex){err.textContent=ex.message;}finally{send.disabled=!chosen.length;send.textContent="Enviar lembranças";}
  });
  $("#search").addEventListener("input",e=>{state.query=e.target.value.toLocaleLowerCase("pt-BR");renderGallery();});
  document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{state.filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderGallery();}));
@@ -118,6 +117,17 @@ function bind() {
  $("#screenLink").onclick=e=>{e.preventDefault();startSlideshow();};
  $("#screenView .screen-close").onclick=stopSlideshow;
  $("#adminLink").onclick=e=>{e.preventDefault();openAdmin();};
+}
+
+async function loadSettings(){
+ try{
+  const r=await fetch("/api/settings"),d=await r.json();if(!r.ok||!d.settings)return;
+  const s=d.settings;
+  if(s.couple_names){$(".names").textContent=s.couple_names;document.querySelectorAll("footer strong").forEach(x=>x.textContent=s.couple_names);}
+  if(s.welcome_title){const title=$(".hero .eyebrow");if(title)title.textContent=s.welcome_title.toLocaleUpperCase("pt-BR");}
+  if(s.welcome_message){const intro=$(".intro");if(intro)intro.textContent=s.welcome_message;}
+  if(s.privacy_message){const privacy=$(".privacy");if(privacy)privacy.textContent=s.privacy_message;}
+ }catch{/* O site mantém os textos padrão se a API estiver indisponível. */}
 }
 
 async function loadGallery() {
@@ -161,7 +171,7 @@ async function openAdmin() {
  } catch {box.innerHTML='<h2>Administração</h2><p class="error">Não foi possível conectar ao servidor.</p><button class="button" id="closeAdmin">Fechar</button>';$("#closeAdmin").onclick=()=>dlg.close();}
 }
 function renderSetup(box) {
- box.innerHTML=`<p class="eyebrow">PRIMEIRO ACESSO</p><h2>Crie o acesso do casal</h2><p>Use a chave de configuração definida nas variáveis secretas da Cloudflare.</p><form id="setupForm" class="admin-form"><label>Chave de configuração<input name="setupKey" type="password" required></label><label>Usuário<input name="username" minlength="3" maxlength="40" required></label><label>Senha<input name="password" type="password" minlength="12" required></label><label>Repita a senha<input name="confirm" type="password" minlength="12" required></label><p class="error" id="adminError"></p><button class="button primary">Criar acesso</button></form><button class="text-button" id="closeAdmin">Fechar</button>`;
+ box.innerHTML=`<p class="eyebrow">PRIMEIRO ACESSO</p><h2>Crie o acesso do casal</h2><p>Use a chave de configuração ADMIN_SETUP_KEY cadastrada na Vercel.</p><form id="setupForm" class="admin-form"><label>Chave de configuração<input name="setupKey" type="password" required></label><label>Usuário<input name="username" minlength="3" maxlength="40" required></label><label>Senha<input name="password" type="password" minlength="12" required></label><label>Repita a senha<input name="confirm" type="password" minlength="12" required></label><p class="error" id="adminError"></p><button class="button primary">Criar acesso</button></form><button class="text-button" id="closeAdmin">Fechar</button>`;
  $("#closeAdmin").onclick=()=>$("#adminDialog").close();
  $("#setupForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(f.get("password")!==f.get("confirm"))return $("#adminError").textContent="As senhas não conferem.";
   const r=await fetch("/api/admin/setup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({setupKey:f.get("setupKey"),username:f.get("username"),password:f.get("password")})});const d=await r.json();if(!r.ok)return $("#adminError").textContent=d.error||"Erro ao criar acesso.";renderAdmin(box);
@@ -174,7 +184,7 @@ function renderLogin(box) {
 }
 async function renderAdmin(box) {
  state.admin=true;const r=await fetch("/api/admin/items");if(!r.ok){renderLogin(box);return;}const d=await r.json();state.adminItems=d.items||[];
- box.innerHTML=`<div class="admin-head"><div><p class="eyebrow">PAINEL DO CASAL</p><h2>Gerenciar lembranças</h2></div><button class="text-button" id="logout">Sair</button></div><p class="admin-note">Itens ocultos não aparecem para convidados nem no telão.</p><div class="admin-list">${state.adminItems.map(x=>`<article class="admin-item" data-admin-id="${esc(x.id)}"><div class="admin-thumb">${x.kind==="video"?"▶":"▧"}</div><div class="admin-fields"><input class="edit-name" maxlength="80" value="${esc(x.name||"")}" placeholder="Nome"><textarea class="edit-message" maxlength="500" placeholder="Recado">${esc(x.message||"")}</textarea><small>${esc(x.filename)} · ${x.hidden?"Oculta":"Visível"}</small><div class="admin-actions"><button data-action="save">Salvar</button><button data-action="toggle">${x.hidden?"Mostrar":"Ocultar"}</button><a href="/api/admin/download/${encodeURIComponent(x.id)}">Baixar</a><button class="danger" data-action="delete">Excluir</button></div></div></article>`).join("")||"<p>Nenhum envio recebido ainda.</p>"}</div><div class="admin-bottom"><button class="button" id="downloadAll">Baixar todas as mídias (.zip)</button><button class="text-button" id="changePass">Trocar senha</button></div><p class="error" id="adminError"></p><button class="text-button" id="closeAdmin">Fechar painel</button>`;
+ box.innerHTML=`<div class="admin-head"><div><p class="eyebrow">PAINEL DO CASAL</p><h2>Gerenciar lembranças</h2></div><button class="text-button" id="logout">Sair</button></div><p class="admin-note">Itens ocultos não aparecem para convidados nem no telão.</p><div class="admin-list">${state.adminItems.map(x=>`<article class="admin-item" data-admin-id="${esc(x.id)}"><div class="admin-thumb">${x.kind==="video"?"▶":"▧"}</div><div class="admin-fields"><input class="edit-name" maxlength="80" value="${esc(x.name||"")}" placeholder="Nome"><textarea class="edit-message" maxlength="500" placeholder="Recado">${esc(x.message||"")}</textarea><small>${esc(x.filename)} · ${x.hidden?"Oculta":"Visível"}</small><div class="admin-actions"><button data-action="save">Salvar</button><button data-action="toggle">${x.hidden?"Mostrar":"Ocultar"}</button><a href="/api/admin/download/${encodeURIComponent(x.id)}">Baixar</a><button class="danger" data-action="delete">Excluir</button></div></div></article>`).join("")||"<p>Nenhum envio recebido ainda.</p>"}</div><div class="admin-bottom"><button class="button" id="downloadAll">Baixar todas as mídias (.zip)</button><button class="text-button" id="editSettings">Textos do site</button><button class="text-button" id="changePass">Trocar senha</button></div><p class="error" id="adminError"></p><button class="text-button" id="closeAdmin">Fechar painel</button>`;
  $("#logout").onclick=async()=>{await fetch("/api/admin/logout",{method:"POST"});renderLogin(box);};
  $("#closeAdmin").onclick=()=>$("#adminDialog").close();
  $(".admin-list",box).addEventListener("click",async e=>{const b=e.target.closest("[data-action]");if(!b)return;const card=b.closest("[data-admin-id]"),id=card.dataset.adminId,action=b.dataset.action;
@@ -184,6 +194,7 @@ async function renderAdmin(box) {
   const dd=await rr.json();if(!rr.ok){$("#adminError").textContent=dd.error||"Não foi possível atualizar.";return;}renderAdmin(box);
  });
  $("#downloadAll").onclick=async()=>{const rr=await fetch("/api/admin/download-all");if(!rr.ok){$("#adminError").textContent="Falha ao preparar o arquivo ZIP.";return;}const blob=await rr.blob(),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="album-andriellen-felipe.zip";a.click();URL.revokeObjectURL(a.href);};
+ $("#editSettings").onclick=async()=>{const rr=await fetch("/api/admin/settings");const dd=await rr.json();if(!rr.ok){$("#adminError").textContent=dd.error||"Não foi possível carregar os textos.";return;}const s=dd.settings||{};box.insertAdjacentHTML("afterbegin",`<form id="settingsForm" class="admin-form"><h3>Textos do site</h3><label>Nomes do casal<input name="couple_names" maxlength="100" value="${esc(s.couple_names||"Andriellen & Felipe")}"></label><label>Título de boas-vindas<input name="welcome_title" maxlength="120" value="${esc(s.welcome_title||"Nosso álbum de casamento")}"></label><label>Mensagem de boas-vindas<textarea name="welcome_message" maxlength="500">${esc(s.welcome_message||"")}</textarea></label><label>Aviso de privacidade<textarea name="privacy_message" maxlength="500">${esc(s.privacy_message||"")}</textarea></label><button class="button primary">Salvar textos</button><button type="button" class="text-button" id="cancelSettings">Cancelar</button></form>`);$("#cancelSettings").onclick=()=>$("#settingsForm").remove();$("#settingsForm").onsubmit=async e=>{e.preventDefault();const form=new FormData(e.currentTarget),body=Object.fromEntries(form.entries());const save=await fetch("/api/admin/settings",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const result=await save.json();$("#adminError").textContent=save.ok?"Textos salvos.":result.error||"Erro ao salvar.";if(save.ok)$("#settingsForm").remove();};};
  $("#changePass").onclick=()=>{box.insertAdjacentHTML("afterbegin",`<form id="passForm" class="admin-form"><h3>Trocar senha</h3><label>Senha atual<input name="oldPassword" type="password" required></label><label>Nova senha (mínimo 12 caracteres)<input name="newPassword" type="password" minlength="12" required></label><button class="button primary">Atualizar senha</button><button type="button" class="text-button" id="cancelPass">Cancelar</button></form>`);$("#cancelPass").onclick=()=>$("#passForm").remove();$("#passForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const rr=await fetch("/api/admin/password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({oldPassword:f.get("oldPassword"),newPassword:f.get("newPassword")})});const dd=await rr.json();$("#adminError").textContent=rr.ok?"Senha atualizada.":dd.error; if(rr.ok)$("#passForm").remove();};};
 }
 

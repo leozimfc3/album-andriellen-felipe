@@ -1,0 +1,5 @@
+import {db,BUCKET,uuid,send,method,requireAdmin,safeName} from "../../_lib.js";
+export default async function handler(req,res){if(!method(req,res,["GET"]))return;if(!await requireAdmin(req,res))return;try{
+ const id=String(req.query.id||"");if(!uuid(id))return send(res,400,{error:"Identificador inválido."});const s=db(),{data:row,error}=await s.from("album_media").select("storage_path,original_name").eq("id",id).maybeSingle();if(error)throw error;if(!row)return send(res,404,{error:"Arquivo não encontrado."});
+ const {data,error:e}=await s.storage.from(BUCKET).createSignedUrl(row.storage_path,60,{download:safeName(row.original_name)});if(e||!data?.signedUrl)throw e||new Error("URL indisponível");res.setHeader("Cache-Control","no-store");return res.redirect(302,data.signedUrl);
+}catch(e){console.error(e);return send(res,500,{error:"Não foi possível baixar o arquivo."});}}
