@@ -10,8 +10,8 @@ const fmt = n => `${n} ${n === 1 ? "registro" : "registros"}`;
 
 function shell() {
  app.innerHTML = `
- <img class="botanical left" src="/floral-esquerda.jpg" alt="" aria-hidden="true"> <img class="botanical right" src="/floral-direita.jpg" alt="" aria-hidden="true">
  <header class="hero">
+   <img class="botanical left" src="/floral-esquerda.jpg" alt="" aria-hidden="true"><img class="botanical right" src="/floral-direita.jpg" alt="" aria-hidden="true">
    <div class="verse-lockup"><span></span><p class="verse">“E, acima de tudo, revistam-se do amor, que é o elo perfeito.”</p><span></span></div>
    <p class="reference">Colossenses 3:14</p>
    <img class="hero-photo" src="/hero-aliancas.jpg" alt="Rosa branca, alianças douradas e folhagens de eucalipto">
@@ -107,8 +107,7 @@ async function loadSettings(){
   const r=await fetch("/api/settings"),d=await r.json();if(!r.ok||!d.settings)return;
   const s=d.settings;
   if(s.couple_names){const parts=String(s.couple_names).split("&");const names=$(".names");names.replaceChildren();if(parts.length>1){const a=document.createElement("span");a.textContent=parts[0].trim();const amp=document.createElement("i");amp.textContent="&";const b=document.createElement("span");b.textContent=parts.slice(1).join("&").trim();names.append(a,document.createTextNode(" "),amp,document.createTextNode(" "),b);}else names.textContent=s.couple_names;document.querySelectorAll("footer strong").forEach(x=>x.textContent=s.couple_names);}
-  if(s.welcome_title){const title=$(".hero .eyebrow");if(title)title.textContent=s.welcome_title.toLocaleUpperCase("pt-BR");}
-  if(s.welcome_message){const intro=$(".intro");if(intro)intro.textContent=s.welcome_message;}
+  // Os textos editoriais da capa são fixos e não podem ser sobrescritos pelo banco.
   if(s.privacy_message){const privacy=$(".privacy");if(privacy)privacy.textContent=s.privacy_message;}
  }catch{/* O site mantém os textos padrão se a API estiver indisponível. */}
 }
