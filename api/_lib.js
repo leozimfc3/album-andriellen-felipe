@@ -56,7 +56,7 @@ export function readSession(req){
  }catch{return null;}
 }
 export function setSession(res,token,maxAge=28800){
- res.setHeader("Set-Cookie",`album_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`);
+ res.setHeader("Set-Cookie",`album_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`);
 }
 export async function requireAdmin(req,res){
  const username=readSession(req);if(!username){send(res,401,{error:"Sessão expirada. Entre novamente."});return null;}return username;
