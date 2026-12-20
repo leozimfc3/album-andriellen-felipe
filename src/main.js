@@ -8,44 +8,14 @@ const dateLabel = "13 de fevereiro de 2027 • às 17h";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => `${n} ${n === 1 ? "registro" : "registros"}`;
 
-function floral(side) {
-  return `<svg class="botanical ${side}" viewBox="0 0 150 330" aria-hidden="true">
-    <g fill="none" stroke="#8b9b82" stroke-width="1.5" opacity=".72">
-      <path d="M18 320 C45 260 28 205 72 150 S104 65 128 12"/>
-      <path d="M46 254 C12 236 8 211 15 194 C43 198 54 220 46 254Z"/>
-      <path d="M60 208 C91 196 111 171 105 151 C77 158 60 180 60 208Z"/>
-      <path d="M79 145 C48 135 39 111 49 94 C75 106 86 124 79 145Z"/>
-      <path d="M96 91 C121 82 137 59 129 41 C105 50 94 69 96 91Z"/>
-      <path d="M27 293 C-1 285 -9 264 2 249 C25 261 34 277 27 293Z"/>
-    </g>
-    <g fill="#fffdf8" stroke="#c9c9b9" stroke-width="1" opacity=".95">
-      <circle cx="112" cy="31" r="8"/><circle cx="125" cy="27" r="7"/><circle cx="119" cy="15" r="8"/>
-      <circle cx="108" cy="18" r="7"/><circle cx="119" cy="25" r="4" fill="#d8c9a4"/>
-      <circle cx="35" cy="165" r="6"/><circle cx="45" cy="158" r="7"/><circle cx="42" cy="173" r="7"/><circle cx="34" cy="174" r="6"/><circle cx="40" cy="167" r="3" fill="#d8c9a4"/>
-    </g></svg>`;
-}
-
 function shell() {
  app.innerHTML = `
- ${floral("left")} ${floral("right")}
+ <img class="botanical left" src="/floral-esquerda.jpg" alt="" aria-hidden="true"> <img class="botanical right" src="/floral-direita.jpg" alt="" aria-hidden="true">
  <header class="hero">
    <div class="verse-lockup"><span></span><p class="verse">“E, acima de tudo, revistam-se do amor, que é o elo perfeito.”</p><span></span></div>
    <p class="reference">Colossenses 3:14</p>
-   <div class="floral-emblem" aria-hidden="true">
-    <svg viewBox="0 0 360 126" role="img">
-     <g fill="none" stroke="#81917c" stroke-width="1.5" stroke-linecap="round">
-      <path d="M12 112 C58 91 71 54 105 18 M22 105 C46 103 58 88 64 70 M44 87 C24 72 18 57 24 45 M67 63 C90 67 104 57 111 42 M246 18 C281 55 299 90 348 112 M296 87 C321 76 332 60 329 45 M278 64 C255 68 243 56 238 42"/>
-      <path d="M43 91 C26 82 20 69 25 58 C42 65 49 77 43 91Z M63 73 C82 74 95 65 99 51 C80 50 67 59 63 73Z M82 43 C65 34 60 22 67 12 C83 20 89 31 82 43Z M317 91 C334 82 340 69 335 58 C318 65 311 77 317 91Z M297 73 C278 74 265 65 261 51 C280 50 293 59 297 73Z M278 43 C295 34 300 22 293 12 C277 20 271 31 278 43Z"/>
-     </g>
-     <g fill="#fffefa" stroke="#d8d5c9" stroke-width="1">
-      <ellipse cx="142" cy="65" rx="12" ry="21"/><ellipse cx="158" cy="53" rx="12" ry="21" transform="rotate(48 158 53)"/><ellipse cx="177" cy="52" rx="12" ry="21" transform="rotate(88 177 52)"/><ellipse cx="194" cy="63" rx="12" ry="21" transform="rotate(132 194 63)"/><ellipse cx="177" cy="79" rx="12" ry="21" transform="rotate(180 177 79)"/><ellipse cx="157" cy="80" rx="12" ry="21" transform="rotate(220 157 80)"/>
-     </g>
-     <circle cx="173" cy="66" r="8" fill="#d7c69d"/>
-     <g fill="none" stroke="#c7a96d" stroke-width="4"><circle cx="169" cy="57" r="22"/><circle cx="194" cy="57" r="22"/></g>
-     <g fill="#fffefa" stroke="#d8d5c9" stroke-width="1"><circle cx="125" cy="92" r="7"/><circle cx="135" cy="88" r="8"/><circle cx="132" cy="99" r="7"/><circle cx="129" cy="93" r="3" fill="#d7c69d"/></g>
-    </svg>
-   </div>
-   <div class="names">Andriellen <i>&</i> Felipe</div>
+   <img class="hero-photo" src="/hero-aliancas.jpg" alt="Rosa branca, alianças douradas e folhagens de eucalipto">
+   <div class="names"><span>Andriellen</span> <i>&</i> <span>Felipe</span></div>
    <div class="green-swish"></div>
    <p class="intro">Registre e compartilhe os momentos especiais deste dia</p>
    <div class="date"><span></span><b>às 17h&nbsp; | &nbsp;13&nbsp; | &nbsp;de fevereiro de 2027</b><span></span></div>
@@ -136,7 +106,7 @@ async function loadSettings(){
  try{
   const r=await fetch("/api/settings"),d=await r.json();if(!r.ok||!d.settings)return;
   const s=d.settings;
-  if(s.couple_names){$(".names").textContent=s.couple_names;document.querySelectorAll("footer strong").forEach(x=>x.textContent=s.couple_names);}
+  if(s.couple_names){const parts=String(s.couple_names).split("&");const names=$(".names");names.replaceChildren();if(parts.length>1){const a=document.createElement("span");a.textContent=parts[0].trim();const amp=document.createElement("i");amp.textContent="&";const b=document.createElement("span");b.textContent=parts.slice(1).join("&").trim();names.append(a,document.createTextNode(" "),amp,document.createTextNode(" "),b);}else names.textContent=s.couple_names;document.querySelectorAll("footer strong").forEach(x=>x.textContent=s.couple_names);}
   if(s.welcome_title){const title=$(".hero .eyebrow");if(title)title.textContent=s.welcome_title.toLocaleUpperCase("pt-BR");}
   if(s.welcome_message){const intro=$(".intro");if(intro)intro.textContent=s.welcome_message;}
   if(s.privacy_message){const privacy=$(".privacy");if(privacy)privacy.textContent=s.privacy_message;}
