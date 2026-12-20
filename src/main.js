@@ -29,15 +29,28 @@ function shell() {
  app.innerHTML = `
  ${floral("left")} ${floral("right")}
  <header class="hero">
-   <div class="rings" aria-hidden="true">◯<span>◯</span></div>
-   <p class="verse">“Acima de tudo, porém, revistam-se do amor,<br> que é o elo perfeito.”</p>
-   <p class="reference">COLOSSENSES 3:14</p>
+   <div class="verse-lockup"><span></span><p class="verse">“E, acima de tudo, revistam-se do amor, que é o elo perfeito.”</p><span></span></div>
+   <p class="reference">Colossenses 3:14</p>
+   <div class="floral-emblem" aria-hidden="true">
+    <svg viewBox="0 0 360 126" role="img">
+     <g fill="none" stroke="#81917c" stroke-width="1.5" stroke-linecap="round">
+      <path d="M12 112 C58 91 71 54 105 18 M22 105 C46 103 58 88 64 70 M44 87 C24 72 18 57 24 45 M67 63 C90 67 104 57 111 42 M246 18 C281 55 299 90 348 112 M296 87 C321 76 332 60 329 45 M278 64 C255 68 243 56 238 42"/>
+      <path d="M43 91 C26 82 20 69 25 58 C42 65 49 77 43 91Z M63 73 C82 74 95 65 99 51 C80 50 67 59 63 73Z M82 43 C65 34 60 22 67 12 C83 20 89 31 82 43Z M317 91 C334 82 340 69 335 58 C318 65 311 77 317 91Z M297 73 C278 74 265 65 261 51 C280 50 293 59 297 73Z M278 43 C295 34 300 22 293 12 C277 20 271 31 278 43Z"/>
+     </g>
+     <g fill="#fffefa" stroke="#d8d5c9" stroke-width="1">
+      <ellipse cx="142" cy="65" rx="12" ry="21"/><ellipse cx="158" cy="53" rx="12" ry="21" transform="rotate(48 158 53)"/><ellipse cx="177" cy="52" rx="12" ry="21" transform="rotate(88 177 52)"/><ellipse cx="194" cy="63" rx="12" ry="21" transform="rotate(132 194 63)"/><ellipse cx="177" cy="79" rx="12" ry="21" transform="rotate(180 177 79)"/><ellipse cx="157" cy="80" rx="12" ry="21" transform="rotate(220 157 80)"/>
+     </g>
+     <circle cx="173" cy="66" r="8" fill="#d7c69d"/>
+     <g fill="none" stroke="#c7a96d" stroke-width="4"><circle cx="169" cy="57" r="22"/><circle cx="194" cy="57" r="22"/></g>
+     <g fill="#fffefa" stroke="#d8d5c9" stroke-width="1"><circle cx="125" cy="92" r="7"/><circle cx="135" cy="88" r="8"/><circle cx="132" cy="99" r="7"/><circle cx="129" cy="93" r="3" fill="#d7c69d"/></g>
+    </svg>
+   </div>
    <div class="names">Andriellen <i>&</i> Felipe</div>
    <div class="green-swish"></div>
-   <div class="date"><span></span>${dateLabel}<span></span></div>
-   <p class="eyebrow">NOSSO ÁLBUM DE CASAMENTO</p>
-   <p class="intro">Um dia especial fica ainda mais bonito quando é lembrado por todos que fizeram parte dele. Compartilhe seus registros com a gente!</p>
-   <div class="hero-actions"><a class="button primary" href="#enviar">Enviar minhas fotos</a><a class="button" href="#galeria">Ver galeria</a></div>
+   <p class="intro">Registre e compartilhe os momentos especiais deste dia</p>
+   <div class="date"><span></span><b>às 17h&nbsp; | &nbsp;13&nbsp; | &nbsp;de fevereiro de 2027</b><span></span></div>
+   <p class="eyebrow album-label">ÁLBUM DO CASAMENTO</p>
+   <div class="hero-actions"><a class="button primary hero-cta" href="#enviar">ENVIAR MINHAS FOTOS</a><a class="button" href="#galeria">Ver galeria</a></div>
  </header>
  <main>
   <section class="steps">
