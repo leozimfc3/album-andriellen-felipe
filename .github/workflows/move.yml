@@ -1,0 +1,26 @@
+name: move-to-root
+on:
+  push:
+    paths:
+      - '.github/workflows/move.yml'
+permissions:
+  contents: write
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move project files to root
+        run: |
+          shopt -s dotglob
+          mv album-andriellen-felipe/* .
+          rmdir album-andriellen-felipe
+          rm -rf .github
+          ls -la
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Move album project to repository root" || echo "nothing"
+          git push
