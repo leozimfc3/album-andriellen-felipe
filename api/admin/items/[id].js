@@ -1,7 +1,0 @@
-import {db,BUCKET,uuid,send,method,requireAdmin,clean} from "../../_lib.js";
-export default async function handler(req,res){if(!["PATCH","DELETE"].includes(req.method)){res.setHeader("Allow","PATCH, DELETE");return send(res,405,{error:"Método não permitido."});}if(!await requireAdmin(req,res))return;try{
- const id=String(req.query.id||"");if(!uuid(id))return send(res,400,{error:"Identificador inválido."});const s=db(),{data:row,error}=await s.from("album_media").select("*").eq("id",id).maybeSingle();if(error)throw error;if(!row)return send(res,404,{error:"Arquivo não encontrado."});
- if(req.method==="DELETE"){const {error:storageError}=await s.storage.from(BUCKET).remove([row.storage_path]);if(storageError)throw storageError;const {error:deleteError}=await s.from("album_media").delete().eq("id",id);if(deleteError)throw deleteError;return send(res,200,{ok:true});}
- const b=req.body||{},patch={};if(typeof b.hidden==="boolean")patch.is_visible=!b.hidden;if(b.name!==undefined)patch.guest_name=clean(b.name,80)||null;if(b.message!==undefined)patch.message=clean(b.message,500)||null;if(!Object.keys(patch).length)return send(res,400,{error:"Nenhuma alteração informada."});
- const {error:updateError}=await s.from("album_media").update(patch).eq("id",id);if(updateError)throw updateError;return send(res,200,{ok:true});
-}catch(e){console.error(e);return send(res,500,{error:"Não foi possível atualizar o arquivo."});}}
