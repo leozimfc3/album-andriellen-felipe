@@ -73,6 +73,7 @@ function shell() {
  <dialog id="adminDialog"><div id="adminContent"></div></dialog>`;
  bind();
  loadGallery();
+ loadSettings();
 }
 
 function fileKind(f) { return f.type.startsWith("video/") || /\.(mp4|mov)$/i.test(f.name) ? "video" : "photo"; }
@@ -116,6 +117,17 @@ function bind() {
  $("#screenLink").onclick=e=>{e.preventDefault();startSlideshow();};
  $("#screenView .screen-close").onclick=stopSlideshow;
  $("#adminLink").onclick=e=>{e.preventDefault();openAdmin();};
+}
+
+async function loadSettings(){
+ try{
+  const r=await fetch("/api/settings"),d=await r.json();if(!r.ok||!d.settings)return;
+  const s=d.settings;
+  if(s.couple_names){$(".names").textContent=s.couple_names;document.querySelectorAll("footer strong").forEach(x=>x.textContent=s.couple_names);}
+  if(s.welcome_title){const title=$(".hero .eyebrow");if(title)title.textContent=s.welcome_title.toLocaleUpperCase("pt-BR");}
+  if(s.welcome_message){const intro=$(".intro");if(intro)intro.textContent=s.welcome_message;}
+  if(s.privacy_message){const privacy=$(".privacy");if(privacy)privacy.textContent=s.privacy_message;}
+ }catch{/* O site mantém os textos padrão se a API estiver indisponível. */}
 }
 
 async function loadGallery() {
