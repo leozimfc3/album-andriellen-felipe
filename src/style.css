@@ -39,3 +39,16 @@ body{background:#f7f6f1}
  .hero>.album-label{letter-spacing:3.5px;margin-top:20px}
  .hero-actions{margin-top:22px}
 }
+
+/* Correção de visibilidade dos florais e textos fixos da capa */
+.hero{overflow:visible}
+.hero>.botanical{position:absolute;display:block;top:232px;width:clamp(125px,18vw,190px);height:205px;max-height:none;object-fit:contain;object-position:center;z-index:0;opacity:.9;visibility:visible}
+.hero>.botanical.left{left:max(0px,calc((100% - 1040px)/2))}
+.hero>.botanical.right{right:max(0px,calc((100% - 1040px)/2));transform:scaleX(-1)}
+.hero>:not(.botanical){position:relative;z-index:1}
+@media(max-width:600px){
+ .hero>.botanical{top:222px;width:clamp(76px,21vw,104px);height:150px;opacity:.58;object-fit:contain}
+ .hero>.botanical.left{left:-5px}
+ .hero>.botanical.right{right:-5px}
+ .names{position:relative;z-index:2}
+}
