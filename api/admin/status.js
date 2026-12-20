@@ -1,2 +1,0 @@
-import {db,send,method} from "../_lib.js";
-export default async function handler(req,res){if(!method(req,res,["GET"]))return;try{const {count,error}=await db().from("album_admin").select("id",{count:"exact",head:true});if(error)throw error;return send(res,200,{setupRequired:!count});}catch(e){console.error(e);return send(res,500,{error:"Não foi possível verificar o painel."});}}
