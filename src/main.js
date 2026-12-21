@@ -40,7 +40,7 @@ function shell() {
       <label class="drop" for="files"><span class="upload-icon">＋</span><strong>Escolher fotos e vídeos</strong><small>JPG, PNG, HEIC, MP4 ou MOV • até 10 arquivos • 20 MB cada</small><input id="files" type="file" accept="image/jpeg,image/png,image/heic,image/heif,video/mp4,video/quicktime,.heic,.heif,.mov" multiple></label>
       <div id="previews" class="previews"></div><p id="uploadError" class="error" role="alert"></p>
       <p class="privacy">Suas fotos aparecerão nesta galeria para os noivos e convidados verem.</p>
-      <button class="button primary" id="sendButton" disabled>Enviar lembranças</button>
+      <button class="button primary" id="sendButton" aria-describedby="sendHelp" disabled>Enviar lembranças</button><p id="sendHelp" class="status">Escolha pelo menos uma foto ou vídeo acima para liberar o envio — nome e recado são opcionais.</p>
       <p id="uploadStatus" class="status" role="status"></p>
     </form>
   </section>
@@ -63,15 +63,15 @@ function fileKind(f) { return f.type.startsWith("video/") || /\.(mp4|mov)$/i.tes
 function previewUrl(item) { return item.url || ""; }
 
 function bind() {
- const input=$("#files"), previews=$("#previews"), send=$("#sendButton"), err=$("#uploadError");
- let chosen=[];
+ const input=$("#files"), previews=$("#previews"), send=$("#sendButton"), help=$("#sendHelp"), err=$("#uploadError");
+ let chosen=[];const syncSend=()=>{send.disabled=!chosen.length;help.hidden=!!chosen.length;};
  input.addEventListener("change", () => {
    chosen=[...input.files]; err.textContent="";
    if(chosen.length>10) { err.textContent="Escolha no máximo 10 arquivos por envio."; chosen=[]; }
    const tooBig=chosen.find(f=>f.size>20*1024*1024);
    if(tooBig) { err.textContent=`“${tooBig.name}” ultrapassa o limite de 20 MB.`; chosen=[]; }
    previews.innerHTML=chosen.map((f,i)=>`<div class="preview-chip"><span>${fileKind(f)==="video"?"▶":"▧"}</span><span>${esc(f.name)}</span><small>${(f.size/1048576).toFixed(1)} MB</small><button type="button" data-remove="${i}" aria-label="Remover">×</button></div>`).join("");
-   send.disabled=!chosen.length;
+   syncSend();
  });
  previews.addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(!b)return;chosen.splice(+b.dataset.remove,1);const dt=new DataTransfer();chosen.forEach(f=>dt.items.add(f));input.files=dt.files;input.dispatchEvent(new Event("change"));});
  $("#uploadForm").addEventListener("submit",async e=>{
@@ -89,7 +89,7 @@ function bind() {
     sent++;$("#uploadStatus").textContent=`Enviando… ${sent} de ${chosen.length}`;
    }
    form.reset();chosen=[];previews.innerHTML="";$("#uploadStatus").textContent="Foto enviada! Obrigado por compartilhar este momento com a gente.";await loadGallery();
-  }catch(ex){err.textContent=ex.message;}finally{send.disabled=!chosen.length;send.textContent="Enviar lembranças";}
+  }catch(ex){err.textContent=ex.message;}finally{syncSend();send.textContent="Enviar lembranças";}
  });
  $("#search").addEventListener("input",e=>{state.query=e.target.value.toLocaleLowerCase("pt-BR");renderGallery();});
  document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{state.filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderGallery();}));
