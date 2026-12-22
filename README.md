@@ -22,7 +22,7 @@ Não coloque valores reais em commits, issues ou neste README.
 
 ## Supabase
 
-O SQL da Parte 1 cria as tabelas `album_media`, `album_admin`, `album_settings`, ativa RLS e cria o bucket privado `album-casamento`. Confirme que o bucket aceita JPG, PNG, HEIC, HEIF, MP4 e MOV e que o limite por arquivo é 20 MB. A chave service_role é usada somente nas funções API.
+O SQL da Parte 1 cria as tabelas `album_media`, `album_admin`, `album_settings`, ativa RLS e cria o bucket privado `album-casamento`. Confirme que o bucket aceita JPG, PNG, HEIC, HEIF, MP4 e MOV e que o limite por arquivo é 50 MB (máximo do Supabase Free); a API limita fotos a 20 MB e vídeos a 50 MB, e tenta ajustar o bucket automaticamente no primeiro upload. A chave service_role é usada somente nas funções API.
 
 ## Desenvolvimento
 
@@ -44,7 +44,7 @@ No site, abra Administração. No primeiro acesso, informe `ADMIN_SETUP_KEY`, us
 
 ## Limites e cuidados
 
-- Cada arquivo tem limite de 20 MB e cada seleção aceita até 10 arquivos.
+- Fotos têm limite de 20 MB e vídeos de 50 MB (teto do plano gratuito do Supabase; 100 MB exigiria plano pago ou outro armazenamento) e cada seleção aceita até 10 arquivos.
 - O plano gratuito do Supabase tem cota de armazenamento e pode pausar projetos gratuitos sem atividade por um período. Monitore o uso no painel.
 - O ZIP de todas as mídias é montado em memória pela função serverless; para bibliotecas muito grandes, prefira baixar individualmente.
 - A galeria gera URLs assinadas temporárias; ao expirar, a página deve ser recarregada para obter URLs novas.
