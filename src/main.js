@@ -20,17 +20,10 @@ function shell() {
    <p class="intro">Registre e compartilhe os momentos especiais deste dia</p>
    <div class="date"><span></span><b>às 17h&nbsp; | &nbsp;13&nbsp; | &nbsp;de fevereiro de 2027</b><span></span></div>
    <p class="eyebrow album-label">ÁLBUM DO CASAMENTO</p>
-   <div class="hero-actions"><a class="button primary hero-cta" href="#enviar">ENVIAR MINHAS FOTOS</a><a class="button" href="#galeria">Ver galeria</a></div>
+   <p class="topics-intro">Escolha o que você quer fazer. Sem cadastro, no seu ritmo.</p> <nav class="topics" aria-label="Áreas do álbum"> <a class="topic-card" href="#enviar"><span class="topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="topic-text"><strong>Enviar fotos e vídeos</strong><small>Compartilhe seus momentos, sem cadastro.</small></span><span class="topic-arrow" aria-hidden="true">→</span></a> <a class="topic-card" href="#galeria"><span class="topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 3-3 3 3"/></svg></span><span class="topic-text"><strong>Galeria da festa</strong><small>Veja as fotos e vídeos dos convidados.</small></span><span class="topic-arrow" aria-hidden="true">→</span></a> <a class="topic-card" href="#recados"><span class="topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M12 3v18"/></svg></span><span class="topic-text"><strong>Livro de recados</strong><small>Leia as mensagens deixadas para os noivos.</small></span><span class="topic-arrow" aria-hidden="true">→</span></a> <button type="button" class="topic-card" id="topicScreen"><span class="topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="m10 9 5 3-5 3z"/><path d="M9 21h6"/></svg></span><span class="topic-text"><strong>Modo telão</strong><small>As fotos ganham a tela durante a festa.</small></span><span class="topic-arrow" aria-hidden="true">→</span></button> </nav>
  </header>
  <main>
-  <section class="steps">
-   <p class="eyebrow">FAÇA PARTE DAS NOSSAS MEMÓRIAS</p>
-   <div class="step-grid">
-    <article><b>01</b><h3>Registre</h3><p>Fotografe os momentos especiais da celebração.</p></article>
-    <article><b>02</b><h3>Compartilhe</h3><p>Envie suas fotos e vídeos sem precisar criar uma conta.</p></article>
-    <article><b>03</b><h3>Reviva</h3><p>Veja as lembranças reunidas em um só lugar.</p></article>
-   </div>
-  </section>
+  
   <section id="enviar" class="section upload-section">
     <p class="eyebrow">SUAS LEMBRANÇAS TAMBÉM FAZEM PARTE</p><h2>Compartilhe seus registros</h2>
     <p class="section-copy">Selecione até 10 fotos ou vídeos. Nome e recado são opcionais.</p>
@@ -49,8 +42,8 @@ function shell() {
     <div class="gallery-tools"><strong id="counter">0 registros</strong><input id="search" type="search" placeholder="Buscar por nome ou recado..." aria-label="Buscar por nome ou recado"><div class="filters"><button data-filter="all" class="filter active">Tudo</button><button data-filter="photo" class="filter">Fotos</button><button data-filter="video" class="filter">Vídeos</button></div></div>
     <div id="galleryGrid" class="gallery-grid"></div>
   </section>
- </main>
- <footer><p>Com carinho, <strong>Andriellen & Felipe</strong> • 13.02.2027</p><nav><a href="#telão" id="screenLink">Modo telão</a><span>·</span><a href="#admin" id="adminLink">Administração</a></nav></footer>
+ <section id="recados" class="section messages-section"><p class="eyebrow">PALAVRAS QUE FICAM</p><h2>Livro de recados</h2><p class="section-copy">As mensagens deixadas junto com as fotos e vídeos. Para escrever a sua, envie uma lembrança com um recadinho.</p><div id="messagesList" class="messages-list"></div><p class="back-top"><a href="#enviar">Enviar uma lembrança com recado ↑</a></p></section> </main>
+ </main><footer><p>Com carinho, <strong>Andriellen & Felipe</strong> • 13.02.2027</p><nav><a href="#telão" id="screenLink">Modo telão</a><span>·</span><a href="#admin" id="adminLink">Administração</a></nav></footer>
  <div id="lightbox" class="lightbox" hidden><button class="close" aria-label="Fechar">×</button><button class="prev" aria-label="Anterior">‹</button><div class="lightbox-content"></div><button class="next" aria-label="Próxima">›</button><div class="lightbox-caption"></div></div>
  <div id="screenView" class="screen-view" hidden><button class="screen-close">Sair do telão ×</button><div class="screen-media"></div><div class="screen-caption">Andriellen & Felipe <span>13.02.2027</span></div></div>
  <dialog id="adminDialog"><div id="adminContent"></div></dialog>`;
@@ -97,7 +90,7 @@ function bind() {
  $("#lightbox .close").onclick=()=>$("#lightbox").hidden=true;
  $("#lightbox .prev").onclick=()=>openLightbox((state.selected-1+state.items.length)%state.items.length);
  $("#lightbox .next").onclick=()=>openLightbox((state.selected+1)%state.items.length);
- $("#screenLink").onclick=e=>{e.preventDefault();startSlideshow();};
+ $("#screenLink").onclick=e=>{e.preventDefault();startSlideshow();}; const topicScreen=$("#topicScreen"); if(topicScreen)topicScreen.onclick=()=>startSlideshow();
  $("#screenView .screen-close").onclick=stopSlideshow;
  $("#adminLink").onclick=e=>{e.preventDefault();openAdmin();};
 }
@@ -120,8 +113,8 @@ async function loadGallery() {
 function visibleItems() {
  return state.items.filter(x=>(state.filter==="all" || x.kind===state.filter) && (!state.query || `${x.name||""} ${x.message||""}`.toLocaleLowerCase("pt-BR").includes(state.query)));
 }
-function renderGallery() {
- const items=visibleItems(); $("#counter").textContent=fmt(state.items.length);
+function renderMessages() { const box=$("#messagesList"); if(!box)return; const msgs=state.items.filter(x=>String(x.message||"").trim()); box.innerHTML=msgs.length?msgs.map(x=>'<article class="message-card"><p>“'+esc(x.message)+'”</p><small>— '+esc(x.name||"Convidado")+'</small></article>').join(""):'<div class="empty"><span>♡</span><p>Ainda não há recados. Seja a primeira pessoa a deixar uma mensagem para os noivos.</p></div>'; } function renderGallery() { renderMessages();
+ function renderGallery() { renderMessages(); const items = visibleItems(); $("#counter").textContent=fmt(state.items.length);
  $("#galleryGrid").innerHTML=items.length?items.map(x=>{
   const index=state.items.findIndex(y=>y.id===x.id);
   return `<button class="gallery-card" data-id="${esc(x.id)}" data-index="${index}">${x.kind==="video"?`<video src="${esc(x.url)}" muted preload="metadata"></video><span class="play">▶</span>`:`<img src="${esc(x.previewUrl||x.url)}" loading="lazy" alt="Foto compartilhada">`}<span class="card-caption">${esc(x.name||"Convidado")}</span></button>`;
