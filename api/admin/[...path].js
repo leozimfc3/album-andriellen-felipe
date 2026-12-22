@@ -6,7 +6,7 @@ import {
 } from "../_lib.js";
 
 export default async function handler(req, res) {
-  const parts = Array.isArray(req.query.path) ? req.query.path : [String(req.query.path || "")];
+  const queryParts = Array.isArray(req.query.path) ? req.query.path : String(req.query.path || "").split("/").filter(Boolean);   let pathnameParts = [];   try { pathnameParts = new URL(req.url, "https://album.local").pathname.split("/").filter(Boolean).slice(2).map((part) => decodeURIComponent(part)); } catch {}   if (pathnameParts[0] === "[...path]") pathnameParts = [];   const parts = pathnameParts.length ? pathnameParts : queryParts;
   const route = parts.join("/");
   try {
     if (route === "status") {
