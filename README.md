@@ -44,7 +44,7 @@ No site, abra Administração. No primeiro acesso, informe `ADMIN_SETUP_KEY`, us
 
 ## Limites e cuidados
 
-- Fotos têm limite de 20 MB e vídeos de 50 MB (teto do plano gratuito do Supabase; 100 MB exigiria plano pago ou outro armazenamento) e cada seleção aceita até 10 arquivos.
+- Fotos têm limite de 20 MB e vídeos de 50 MB (teto do plano gratuito do Supabase; 100 MB exigiria plano pago ou outro armazenamento) e cada seleção aceita até 10 arquivos. Cada pessoa pode enviar no máximo 2 vídeos: o navegador guarda um contador no aparelho e, quando o nome é informado, o servidor também conta os vídeos já enviados com o mesmo nome. Fotos não têm esse limite por pessoa.
 - O plano gratuito do Supabase tem cota de armazenamento e pode pausar projetos gratuitos sem atividade por um período. Monitore o uso no painel.
 - O ZIP de todas as mídias é montado em memória pela função serverless; para bibliotecas muito grandes, prefira baixar individualmente.
 - A galeria gera URLs assinadas temporárias; ao expirar, a página deve ser recarregada para obter URLs novas.
