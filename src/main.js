@@ -37,7 +37,7 @@ function shell() {
     <form id="uploadForm">
       <div class="fields"><label>Seu nome <span>(opcional)</span><input name="name" maxlength="80" placeholder="Como podemos identificar você?"></label>
       <label>Um recadinho <span>(opcional)</span><textarea name="message" maxlength="500" rows="2" placeholder="Deixe uma mensagem para os noivos..."></textarea></label></div>
-      <label class="drop" for="files"><span class="upload-icon">＋</span><strong>Escolher fotos e vídeos</strong><small>JPG, PNG, HEIC, MP4 ou MOV • até 10 arquivos • 20 MB cada</small><input id="files" type="file" accept="image/jpeg,image/png,image/heic,image/heif,video/mp4,video/quicktime,.heic,.heif,.mov" multiple></label>
+      <label class="drop" for="files"><span class="upload-icon">＋</span><strong>Escolher fotos e vídeos</strong><small>JPG, PNG, HEIC, MP4 ou MOV • até 10 arquivos • fotos até 20 MB • vídeos até 50 MB</small><input id="files" type="file" accept="image/jpeg,image/png,image/heic,image/heif,video/mp4,video/quicktime,.heic,.heif,.mov" multiple></label>
       <div id="previews" class="previews"></div><p id="uploadError" class="error" role="alert"></p>
       <p class="privacy">Suas fotos aparecerão nesta galeria para os noivos e convidados verem.</p>
       <button class="button primary" id="sendButton" aria-describedby="sendHelp" disabled>Enviar lembranças</button><p id="sendHelp" class="status">Escolha pelo menos uma foto ou vídeo acima para liberar o envio — nome e recado são opcionais.</p>
@@ -68,8 +68,8 @@ function bind() {
  input.addEventListener("change", () => {
    chosen=[...input.files]; err.textContent="";
    if(chosen.length>10) { err.textContent="Escolha no máximo 10 arquivos por envio."; chosen=[]; }
-   const tooBig=chosen.find(f=>f.size>20*1024*1024);
-   if(tooBig) { err.textContent=`“${tooBig.name}” ultrapassa o limite de 20 MB.`; chosen=[]; }
+   const tooBig=chosen.find(f=>f.size>(fileKind(f)==="video"?50:20)*1024*1024);
+   if(tooBig) { err.textContent=`“${tooBig.name}” ultrapassa o limite de ${fileKind(tooBig)==="video"?50:20} MB.`; chosen=[]; }
    previews.innerHTML=chosen.map((f,i)=>`<div class="preview-chip"><span>${fileKind(f)==="video"?"▶":"▧"}</span><span>${esc(f.name)}</span><small>${(f.size/1048576).toFixed(1)} MB</small><button type="button" data-remove="${i}" aria-label="Remover">×</button></div>`).join("");
    syncSend();
  });
