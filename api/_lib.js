@@ -2,7 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import { randomBytes, createHash, createHmac, timingSafeEqual, pbkdf2Sync } from "node:crypto";
 
 export const BUCKET = "album-casamento";
-export const MAX_SIZE = 20 * 1024 * 1024;
+export const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
+export const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // máximo por arquivo no Supabase Free
+export const MAX_SIZE = MAX_VIDEO_SIZE;
 export const TYPES = {
   jpg: ["image/jpeg", "photo"], jpeg: ["image/jpeg", "photo"],
   png: ["image/png", "photo"], heic: ["image/heic", "image/heif", "application/octet-stream", "photo"],
@@ -27,10 +29,11 @@ export function uuid(v){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab]
 export function fileInfo(filename,mime,size){
  const ext=String(filename||"").split(".").pop().toLowerCase(), def=TYPES[ext];
  if(!def)return {error:"Formato não permitido. Use JPG, PNG, HEIC, HEIF, MP4 ou MOV."};
- if(!Number.isSafeInteger(size)||size<1||size>MAX_SIZE)return {error:"Cada arquivo deve ter até 20 MB."};
+ const kind=def[def.length-1], limit=kind==="video"?MAX_VIDEO_SIZE:MAX_PHOTO_SIZE;
+  if(!Number.isSafeInteger(size)||size<1||size>limit)return {error:kind==="video"?"Cada vídeo deve ter até 50 MB.":"Cada foto deve ter até 20 MB."};
  const allowed=def.slice(0,-1);
  if(mime&&!allowed.includes(String(mime).toLowerCase()))return {error:"O tipo do arquivo não corresponde à extensão."};
- return {ext,kind:def[def.length-1],mime:mime||allowed[0]};
+ return {ext,kind,mime:mime||allowed[0]};
 }
 export function safeName(v){return clean(v,180).normalize("NFC").replace(/[\\/\u0000-\u001f\u007f]/g,"_")||"arquivo";}
 export function item(row,url){
