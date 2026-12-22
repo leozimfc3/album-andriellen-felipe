@@ -6,7 +6,7 @@ const app = $("#app");
 const state = { items: [], filter: "all", query: "", selected: 0, admin: false, adminItems: [], screen: false, slide: 0, slideTimer: null };
 const dateLabel = "13 de fevereiro de 2027 • às 17h";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = n => `${n} ${n === 1 ? "registro" : "registros"}`;
+const fmt = n => `${n} ${n === 1 ? "registro" : "registros"}`; const MAX_VIDEOS_PER_PERSON = 2; const VIDEOS_SENT_KEY = "album-videos-enviados-v1"; const videosSent = () => { try { return Math.max(0, parseInt(localStorage.getItem(VIDEOS_SENT_KEY), 10) || 0); } catch { return 0; } }; const registerVideoSent = () => { try { localStorage.setItem(VIDEOS_SENT_KEY, String(videosSent() + 1)); } catch { /* sem armazenamento local, vale o limite por seleção e por nome */ } }; const videoLimitMessage = () => videosSent() >= MAX_VIDEOS_PER_PERSON   ? "Você já enviou 2 vídeos, que é o limite por pessoa. Fotos você pode continuar enviando."   : `Cada pessoa pode enviar no máximo 2 vídeos. Você já enviou ${videosSent()} e pode enviar mais ${MAX_VIDEOS_PER_PERSON - videosSent()}.`;
 
 function shell() {
  app.innerHTML = `
@@ -37,7 +37,7 @@ function shell() {
     <form id="uploadForm">
       <div class="fields"><label>Seu nome <span>(opcional)</span><input name="name" maxlength="80" placeholder="Como podemos identificar você?"></label>
       <label>Um recadinho <span>(opcional)</span><textarea name="message" maxlength="500" rows="2" placeholder="Deixe uma mensagem para os noivos..."></textarea></label></div>
-      <label class="drop" for="files"><span class="upload-icon">＋</span><strong>Escolher fotos e vídeos</strong><small>JPG, PNG, HEIC, MP4 ou MOV • até 10 arquivos • fotos até 20 MB • vídeos até 50 MB</small><input id="files" type="file" accept="image/jpeg,image/png,image/heic,image/heif,video/mp4,video/quicktime,.heic,.heif,.mov" multiple></label>
+      <label class="drop" for="files"><span class="upload-icon">＋</span><strong>Escolher fotos e vídeos</strong><small>JPG, PNG, HEIC, MP4 ou MOV • até 10 arquivos • fotos até 20 MB • vídeos até 50 MB • máximo de 2 vídeos por pessoa</small><input id="files" type="file" accept="image/jpeg,image/png,image/heic,image/heif,video/mp4,video/quicktime,.heic,.heif,.mov" multiple></label>
       <div id="previews" class="previews"></div><p id="uploadError" class="error" role="alert"></p>
       <p class="privacy">Suas fotos aparecerão nesta galeria para os noivos e convidados verem.</p>
       <button class="button primary" id="sendButton" aria-describedby="sendHelp" disabled>Enviar lembranças</button><p id="sendHelp" class="status">Escolha pelo menos uma foto ou vídeo acima para liberar o envio — nome e recado são opcionais.</p>
@@ -69,13 +69,13 @@ function bind() {
    chosen=[...input.files]; err.textContent="";
    if(chosen.length>10) { err.textContent="Escolha no máximo 10 arquivos por envio."; chosen=[]; }
    const tooBig=chosen.find(f=>f.size>(fileKind(f)==="video"?50:20)*1024*1024);
-   if(tooBig) { err.textContent=`“${tooBig.name}” ultrapassa o limite de ${fileKind(tooBig)==="video"?50:20} MB.`; chosen=[]; }
+   if(tooBig) { err.textContent=`“${tooBig.name}” ultrapassa o limite de ${fileKind(tooBig)==="video"?50:20} MB.`; chosen=[]; } else { const allowedVideos=Math.max(0,MAX_VIDEOS_PER_PERSON-videosSent()); let keptVideos=0; const kept=chosen.filter(f=>fileKind(f)!=="video"||++keptVideos<=allowedVideos); if(kept.length<chosen.length){ err.textContent=videoLimitMessage()+" Os vídeos a mais foram retirados da seleção."; chosen=kept; } }
    previews.innerHTML=chosen.map((f,i)=>`<div class="preview-chip"><span>${fileKind(f)==="video"?"▶":"▧"}</span><span>${esc(f.name)}</span><small>${(f.size/1048576).toFixed(1)} MB</small><button type="button" data-remove="${i}" aria-label="Remover">×</button></div>`).join("");
    syncSend();
  });
  previews.addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(!b)return;chosen.splice(+b.dataset.remove,1);const dt=new DataTransfer();chosen.forEach(f=>dt.items.add(f));input.files=dt.files;input.dispatchEvent(new Event("change"));});
  $("#uploadForm").addEventListener("submit",async e=>{
-  e.preventDefault(); if(!chosen.length)return; send.disabled=true; send.textContent="Enviando…"; err.textContent=""; $("#uploadStatus").textContent="";
+  e.preventDefault(); if(!chosen.length) return; if(videosSent()+chosen.filter(f=>fileKind(f)==="video").length>MAX_VIDEOS_PER_PERSON){err.textContent=videoLimitMessage();return;} send.disabled=true; send.textContent="Enviando…"; err.textContent=""; $("#uploadStatus").textContent="";
   try {
    const form=e.currentTarget,name=form.elements.name.value,message=form.elements.message.value;
    let sent=0;
@@ -86,7 +86,7 @@ function bind() {
     if(!uploaded.ok)throw new Error(`Falha ao enviar ${file.name} para o armazenamento.`);
     const confirmed=await fetch("/api/upload-confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ticket.id})});
     const result=await confirmed.json();if(!confirmed.ok)throw new Error(result.error||`Não foi possível confirmar ${file.name}.`);
-    sent++;$("#uploadStatus").textContent=`Enviando… ${sent} de ${chosen.length}`;
+    if(fileKind(file)==="video")registerVideoSent();sent++;$("#uploadStatus").textContent=`Enviando… ${sent} de ${chosen.length}`;
    }
    form.reset();chosen=[];previews.innerHTML="";$("#uploadStatus").textContent="Foto enviada! Obrigado por compartilhar este momento com a gente.";await loadGallery();
   }catch(ex){err.textContent=ex.message;}finally{syncSend();send.textContent="Enviar lembranças";}
