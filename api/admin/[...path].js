@@ -100,6 +100,28 @@ export default async function handler(req, res) {
       return send(res,405,{error:"Método não permitido."});
     }
 
+    if (route === "items/bulk") {
+      if (!method(req,res,["POST"])) return;
+      const b=req.body||{};
+      const ids=[...new Set(Array.isArray(b.ids)?b.ids.map(String):[])];
+      const action=String(b.action||"");
+      if(!ids.length||ids.length>500||ids.some(id=>!uuid(id))) return send(res,400,{error:"Selecione ao menos um item válido."});
+      if(!["show","hide","delete"].includes(action)) return send(res,400,{error:"Ação inválida."});
+      const s=db();
+      if(action==="delete") {
+        const {data:rows,error}=await s.from("album_media").select("id,storage_path").in("id",ids);
+        if(error) throw error;
+        const paths=(rows||[]).map(r=>r.storage_path).filter(Boolean);
+        if(paths.length) { const {error:storageError}=await s.storage.from(BUCKET).remove(paths); if(storageError) throw storageError; }
+        const {data:deleted,error:deleteError}=await s.from("album_media").delete().in("id",ids).select("id");
+        if(deleteError) throw deleteError;
+        return send(res,200,{ok:true,affected:(deleted||[]).length});
+      }
+      const {data:updated,error:updateError}=await s.from("album_media").update({is_visible:action==="show"}).in("id",ids).select("id");
+      if(updateError) throw updateError;
+      return send(res,200,{ok:true,affected:(updated||[]).length});
+    }
+
     if (parts[0] === "items" && parts.length === 2) {
       if (!["PATCH","DELETE"].includes(req.method)) { res.setHeader("Allow","PATCH, DELETE"); return send(res,405,{error:"Método não permitido."}); }
       const id=parts[1]; if(!uuid(id)) return send(res,400,{error:"Identificador inválido."});
