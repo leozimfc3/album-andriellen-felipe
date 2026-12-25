@@ -44,7 +44,7 @@ function shell() {
   </section>
  <section id="recados" class="section messages-section"><p class="eyebrow">PALAVRAS QUE FICAM</p><h2>Livro de recados</h2><p class="section-copy">As mensagens deixadas junto com as fotos e vídeos. Para escrever a sua, envie uma lembrança com um recadinho.</p><div id="messagesList" class="messages-list"></div><p class="back-top"><a href="#enviar">Enviar uma lembrança com recado ↑</a></p></section></main><footer><p>Com carinho, <strong>Andriellen & Felipe</strong> • 13.02.2027</p><nav><a href="#telão" id="screenLink">Modo telão</a><span>·</span><a href="#admin" id="adminLink">Administração</a></nav></footer>
  <div id="lightbox" class="lightbox" hidden><button class="close" aria-label="Fechar">×</button><button class="prev" aria-label="Anterior">‹</button><div class="lightbox-content"></div><button class="next" aria-label="Próxima">›</button><div class="lightbox-caption"></div></div>
- <div id="screenView" class="screen-view" hidden><button class="screen-close">Sair do telão ×</button><div class="screen-media"></div><div class="screen-caption">Andriellen & Felipe <span>13.02.2027</span></div></div>
+ <div id="screenView" class="screen-view" hidden><button class="screen-sound" type="button" aria-label="Ligar o som do telão" aria-pressed="false">🔇</button><button class="screen-close">Sair do telão ×</button><div class="screen-media"></div><div class="screen-caption">Andriellen & Felipe <span>13.02.2027</span></div></div>
  <dialog id="adminDialog"><div id="adminContent"></div></dialog>`;
  bind();
  loadGallery();
@@ -90,7 +90,7 @@ function bind() {
  $("#lightbox .prev").onclick=()=>openLightbox((state.selected-1+state.items.length)%state.items.length);
  $("#lightbox .next").onclick=()=>openLightbox((state.selected+1)%state.items.length);
  $("#screenLink").onclick=e=>{e.preventDefault();startSlideshow();}; const topicScreen=$("#topicScreen"); if(topicScreen)topicScreen.onclick=()=>startSlideshow();
- $("#screenView .screen-close").onclick=stopSlideshow;
+ $("#screenView .screen-close").onclick=stopSlideshow; $("#screenView .screen-sound").onclick=toggleScreenSound; document.addEventListener("visibilitychange",handleScreenVisibility);
  $("#adminLink").onclick=e=>{e.preventDefault();openAdmin();};
 }
 
@@ -105,7 +105,7 @@ async function loadSettings(){
 }
 
 async function loadGallery() {
- try {const r=await fetch("/api/gallery");const d=await r.json();state.items=d.items||[];}
+ try {const r=await fetch("/api/gallery");const d=await r.json();const prevId=screenCurrentId,hadItems=state.items.length>0;state.items=d.items||[];if(state.screen){const idx=state.items.findIndex(x=>x.id===prevId);if(idx>=0)state.slide=idx;else if(state.items.length&&(!hadItems||prevId))showSlide();else if(!state.items.length&&hadItems)showSlide();}}
  catch {state.items=[];}
  renderGallery();
 }
@@ -127,13 +127,13 @@ function openLightbox(index) {
  $("#lightbox .lightbox-caption").textContent=[item.name,item.message].filter(Boolean).join(" — ");
  $("#lightbox").hidden=false;
 }
-function startSlideshow() {
- if(!state.items.length){alert("Ainda não há registros visíveis para o telão.");return;}
- state.screen=true;state.slide=0;$("#screenView").hidden=false;showSlide();
- state.slideTimer=setInterval(()=>{state.slide=(state.slide+1)%state.items.length;showSlide();},6500);
+let screenMuted=true,screenCurrentId=null,screenRefreshTimer=null,screenWatchdog=null,screenPreload=null,screenGeneration=0; function clearScreenTimers(){clearTimeout(state.slideTimer);clearTimeout(screenWatchdog);state.slideTimer=null;screenWatchdog=null;} function nextSlide(gen){if(!state.screen||gen!==screenGeneration)return;if(!state.items.length){showSlide();return;}state.slide=(state.slide+1)%state.items.length;showSlide();} function preloadNextSlide(){if(state.items.length<2)return;const next=state.items[(state.slide+1)%state.items.length];if(next.kind==="video"){screenPreload=document.createElement("video");screenPreload.muted=true;screenPreload.preload="metadata";screenPreload.src=next.url;}else{screenPreload=new Image();screenPreload.src=next.previewUrl||next.url;}} function updateScreenSoundButton(){const b=$("#screenView .screen-sound");if(!b)return;b.textContent=screenMuted?"🔇":"🔊";b.setAttribute("aria-pressed",String(!screenMuted));b.setAttribute("aria-label",screenMuted?"Ligar o som do telão":"Desligar o som do telão");} function toggleScreenSound(){screenMuted=!screenMuted;updateScreenSoundButton();const v=$("#screenView .screen-media video");if(v){v.muted=screenMuted;if(!screenMuted)v.play().catch(()=>{screenMuted=true;v.muted=true;updateScreenSoundButton();});}} function armVideoTimers(v,gen){clearTimeout(state.slideTimer);clearTimeout(screenWatchdog);state.slideTimer=setTimeout(()=>nextSlide(gen),Math.max(1000,(60-(v.currentTime||0))*1000));if(v.readyState<3)screenWatchdog=setTimeout(()=>nextSlide(gen),10000);} function handleScreenVisibility(){if(!state.screen)return;const v=$("#screenView .screen-media video");if(document.hidden){clearScreenTimers();if(v)v.pause();}else if(v){v.play().catch(()=>{});armVideoTimers(v,screenGeneration);}else if(state.items.length){clearTimeout(state.slideTimer);state.slideTimer=setTimeout(()=>nextSlide(screenGeneration),6000);}} function startSlideshow() {
+ /* Sem registros, o telão mostra o convite e aguarda novos envios. */
+ state.screen=true;state.slide=0;screenMuted=true;updateScreenSoundButton();$("#screenView").hidden=false;showSlide();clearInterval(screenRefreshTimer);screenRefreshTimer=setInterval(loadGallery,30000);
+ /* O avanço é controlado por showSlide: foto por tempo, vídeo pelo fim. */
 }
-function showSlide(){const item=state.items[state.slide%state.items.length];$("#screenView .screen-media").innerHTML=mediaMarkup(item);$("#screenView .screen-caption").innerHTML=`Andriellen & Felipe <span>13.02.2027</span><small>${esc(item.name||"")}</small>`;}
-function stopSlideshow(){clearInterval(state.slideTimer);state.screen=false;$("#screenView").hidden=true;$("#screenView .screen-media").innerHTML="";}
+function showSlide(){clearScreenTimers();const gen=++screenGeneration;const media=$("#screenView .screen-media"),caption=$("#screenView .screen-caption");if(!state.items.length){screenCurrentId=null;media.innerHTML='<div class="screen-empty"><span>♡</span><p>Ainda não há registros visíveis.</p><small>Envie a primeira foto ou vídeo pelo álbum para aparecer aqui.</small></div>';caption.innerHTML='Andriellen & Felipe <span>13.02.2027</span>';return;}state.slide=((state.slide%state.items.length)+state.items.length)%state.items.length;const item=state.items[state.slide];screenCurrentId=item.id;caption.innerHTML='Andriellen & Felipe <span>13.02.2027</span><small>'+esc(item.name||"")+'</small>';preloadNextSlide();if(item.kind==="video"){media.innerHTML='<video autoplay muted playsinline preload="auto" src="'+esc(item.url)+'"></video>';const v=media.querySelector("video");v.muted=screenMuted;v.addEventListener("ended",()=>nextSlide(gen));v.addEventListener("error",()=>nextSlide(gen));const stall=()=>{clearTimeout(screenWatchdog);screenWatchdog=setTimeout(()=>nextSlide(gen),10000);};v.addEventListener("stalled",stall);v.addEventListener("waiting",stall);v.addEventListener("playing",()=>clearTimeout(screenWatchdog));armVideoTimers(v,gen);const p=v.play();if(p)p.catch(()=>{if(!screenMuted){screenMuted=true;v.muted=true;updateScreenSoundButton();v.play().catch(()=>{});}});}else{media.innerHTML='<img src="'+esc(item.previewUrl||item.url)+'" alt="Registro do casamento">';const img=media.querySelector("img");let done=false;const schedule=ms=>{if(done)return;done=true;clearTimeout(screenWatchdog);state.slideTimer=setTimeout(()=>nextSlide(gen),ms);};img.addEventListener("load",()=>schedule(6000));img.addEventListener("error",()=>schedule(1000));if(img.complete&&img.naturalWidth)schedule(6000);else screenWatchdog=setTimeout(()=>nextSlide(gen),10000);}}
+function stopSlideshow(){clearScreenTimers();clearInterval(screenRefreshTimer);screenRefreshTimer=null;screenGeneration++;screenCurrentId=null;state.screen=false;$("#screenView").hidden=true;$("#screenView .screen-media").innerHTML="";}
 
 async function openAdmin() {
  const dlg=$("#adminDialog"), box=$("#adminContent");
