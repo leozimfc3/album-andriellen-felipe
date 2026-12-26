@@ -385,3 +385,37 @@ dialog h2{color:#2e382f;font:500 32px/1.1 "Cormorant Garamond",Georgia,serif}
 .admin-check-wrap{display:grid;place-items:start center;padding-top:4px}
 .admin-check{width:18px;height:18px;accent-color:#758875;cursor:pointer}
 @media(max-width:600px){.admin-item{grid-template-columns:24px 30px 1fr}#bulkCount{margin-left:0;width:100%}}
+
+
+/* Retrospectiva automática (#retrospectiva) — overlay discreto, fora do menu */
+body.retro-open{overflow:hidden}
+.retro{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 0%,#40594a 0,#2c4236 55%,#22352b 100%);color:#f7f6f1;font-family:Georgia,'Times New Roman',serif}
+.retro[hidden]{display:none}
+.retro-progress{height:4px;background:rgba(247,246,241,.18);flex:none}
+.retro-progress span{display:block;height:100%;width:0;background:#b9c9ae;transition:width .4s ease}
+.retro-close{position:absolute;top:14px;right:14px;z-index:2;width:44px;height:44px;border:1px solid rgba(247,246,241,.45);border-radius:50%;background:rgba(34,53,43,.55);color:#f7f6f1;font-size:26px;line-height:1;cursor:pointer}
+.retro-stage{flex:1;min-height:0;display:grid;place-items:center;padding:28px 20px 10px}
+.retro-card{max-width:640px;text-align:center;padding:34px 30px;border:1px solid rgba(185,201,174,.5);border-radius:18px;background:rgba(247,246,241,.06)}
+.retro-card .eyebrow{letter-spacing:4px;font-size:11px;color:#b9c9ae;margin:0 0 14px}
+.retro-card h2{font-size:clamp(34px,7vw,58px);font-weight:400;margin:0 0 14px;line-height:1.1}
+.retro-card p{font-size:clamp(15px,2.6vw,19px);line-height:1.6;color:#e8ecdf;margin:0 0 10px}
+.retro-card .retro-date{font-style:italic;color:#b9c9ae}
+.retro-media{margin:0;max-width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.retro-media img,.retro-media video{max-width:100%;max-height:calc(100dvh - 210px);width:auto;height:auto;object-fit:contain;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);background:#1b2a21}
+.retro-caption{text-align:center;max-width:720px}
+.retro-caption blockquote{margin:0 0 6px;font-style:italic;font-size:clamp(16px,3vw,22px);line-height:1.45;color:#f7f6f1}
+.retro-caption p{margin:0;font-size:13px;letter-spacing:1px;color:#b9c9ae}
+.retro-controls{flex:none;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+.retro-controls button{min-height:44px;padding:10px 18px;border:1px solid rgba(247,246,241,.45);border-radius:999px;background:rgba(247,246,241,.1);color:#f7f6f1;font-family:inherit;font-size:15px;cursor:pointer}
+.retro-controls button:hover:not(:disabled),.retro-close:hover{background:rgba(247,246,241,.22)}
+.retro-controls button:disabled{opacity:.38;cursor:default}
+.retro-controls button:focus-visible,.retro-close:focus-visible{outline:2px solid #b9c9ae;outline-offset:2px}
+.retro-counter{min-width:64px;text-align:center;font-size:14px;letter-spacing:1px;color:#dfe6d4}
+@media(max-width:600px){
+  .retro-stage{padding:56px 12px 6px}
+  .retro-card{padding:26px 20px}
+  .retro-media img,.retro-media video{max-height:calc(100dvh - 250px)}
+  .retro-controls{gap:8px;padding-left:10px;padding-right:10px}
+  .retro-controls button{padding:10px 13px;font-size:14px}
+  .retro-counter{min-width:52px}
+}
