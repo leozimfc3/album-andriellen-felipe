@@ -187,3 +187,225 @@ async function renderAdmin(box) {
 
 shell();
 if (location.hash === "#admin") openAdmin();
+
+
+/* Retrospectiva automática (rota discreta #retrospectiva, fora do menu dos convidados).
+   Usa somente os itens visíveis já retornados pela API pública da galeria (state.items). */
+const retro = { open: false, loading: false, slides: [], index: 0, paused: false, timer: null, stallTimer: null, video: null, videoElapsed: 0, videoStarted: 0 };
+let retroEl = null;
+
+function retroBuildSlides() {
+  const seen = new Set();
+  const moments = (state.items || []).filter(item => {
+    if (!item || !item.url || item.hidden) return false;
+    const key = item.id || item.url;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => {
+    const ta = Date.parse(a.createdAt || ""), tb = Date.parse(b.createdAt || "");
+    if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
+    return 0;
+  });
+  let selected = moments;
+  if (moments.length > 60) {
+    selected = [];
+    for (let i = 0; i < 60; i++) selected.push(moments[Math.round(i * (moments.length - 1) / 59)]);
+    selected = [...new Set(selected)];
+  }
+  if (!selected.length) return [{ type: "empty" }];
+  return [{ type: "intro" }, ...selected.map(item => ({ type: item.kind === "video" ? "video" : "photo", item })), { type: "closing" }];
+}
+
+function retroEnsure() {
+  if (retroEl) return retroEl;
+  retroEl = document.createElement("div");
+  retroEl.className = "retro";
+  retroEl.setAttribute("role", "dialog");
+  retroEl.setAttribute("aria-modal", "true");
+  retroEl.setAttribute("aria-label", "Retrospectiva do casamento");
+  retroEl.hidden = true;
+  retroEl.innerHTML = `
+    <div class="retro-progress" aria-hidden="true"><span></span></div>
+    <button type="button" class="retro-close" aria-label="Fechar retrospectiva">&times;</button>
+    <div class="retro-stage" aria-live="polite"></div>
+    <div class="retro-controls">
+      <button type="button" data-retro="prev" aria-label="Momento anterior">&#8249; Anterior</button>
+      <button type="button" data-retro="pause" aria-pressed="false">Pausar</button>
+      <span class="retro-counter" aria-label="Progresso da retrospectiva"></span>
+      <button type="button" data-retro="sound" aria-pressed="false" hidden>Ativar som</button>
+      <button type="button" data-retro="next" aria-label="Próximo momento">Próximo &#8250;</button>
+    </div>`;
+  document.body.appendChild(retroEl);
+  $(".retro-close", retroEl).onclick = retroClose;
+  $("[data-retro=prev]", retroEl).onclick = () => retroGo(retro.index - 1);
+  $("[data-retro=next]", retroEl).onclick = () => retroGo(retro.index + 1);
+  $("[data-retro=pause]", retroEl).onclick = retroTogglePause;
+  $("[data-retro=sound]", retroEl).onclick = retroToggleSound;
+  document.addEventListener("keydown", e => {
+    if (!retro.open) return;
+    if (e.key === "Escape") retroClose();
+    else if (e.key === "ArrowRight") retroGo(retro.index + 1);
+    else if (e.key === "ArrowLeft") retroGo(retro.index - 1);
+    else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); retroTogglePause(); }
+  });
+  return retroEl;
+}
+
+function retroClearTimers() {
+  if (retro.timer) clearTimeout(retro.timer);
+  if (retro.stallTimer) clearTimeout(retro.stallTimer);
+  retro.timer = null;
+  retro.stallTimer = null;
+}
+
+function retroStopVideo() {
+  if (!retro.video) return;
+  const video = retro.video;
+  retro.video = null;
+  video.onended = video.onerror = video.onwaiting = video.onstalled = video.onplaying = video.oncanplay = null;
+  try { video.pause(); video.removeAttribute("src"); video.load(); } catch { /* vídeo já encerrado */ }
+}
+
+function retroSchedule() {
+  retroClearTimers();
+  if (!retro.open || retro.paused) return;
+  const slide = retro.slides[retro.index];
+  if (!slide || retro.index >= retro.slides.length - 1) return;
+  if (slide.type === "video") {
+    const remaining = Math.max(0, 60000 - retro.videoElapsed);
+    retro.timer = setTimeout(() => retroGo(retro.index + 1), remaining);
+  } else if (slide.type === "intro" || slide.type === "photo") {
+    retro.timer = setTimeout(() => retroGo(retro.index + 1), slide.type === "intro" ? 4500 : 5000);
+  }
+}
+
+function retroCaption(item) {
+  const name = (item.name || "").trim();
+  const message = (item.message || "").trim();
+  const when = item.createdAt && !Number.isNaN(Date.parse(item.createdAt))
+    ? new Date(item.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  if (!name && !message && !when) return "";
+  return `<figcaption class="retro-caption">${message ? `<blockquote>&ldquo;${esc(message)}&rdquo;</blockquote>` : ""}${name || when ? `<p>${name ? esc(name) : ""}${name && when ? " &middot; " : ""}${esc(when)}</p>` : ""}</figcaption>`;
+}
+
+function retroRender() {
+  const el = retroEnsure();
+  const slide = retro.slides[retro.index] || { type: "empty" };
+  const total = retro.slides.length;
+  retroClearTimers();
+  retroStopVideo();
+  $(".retro-progress span", el).style.width = `${total ? ((retro.index + 1) / total) * 100 : 0}%`;
+  $(".retro-counter", el).textContent = `${retro.index + 1} de ${total}`;
+  $("[data-retro=prev]", el).disabled = retro.index <= 0;
+  $("[data-retro=next]", el).disabled = retro.index >= total - 1;
+  const pauseBtn = $("[data-retro=pause]", el);
+  pauseBtn.disabled = slide.type === "empty" || slide.type === "loading" || slide.type === "closing";
+  pauseBtn.textContent = retro.paused ? "Continuar" : "Pausar";
+  pauseBtn.setAttribute("aria-pressed", String(retro.paused));
+  const soundBtn = $("[data-retro=sound]", el);
+  soundBtn.hidden = slide.type !== "video";
+  soundBtn.textContent = "Ativar som";
+  soundBtn.setAttribute("aria-pressed", "false");
+  const stage = $(".retro-stage", el);
+  if (slide.type === "loading") {
+    stage.innerHTML = `<div class="retro-card"><p class="eyebrow">RETROSPECTIVA</p><h2>Preparando as lembranças&hellip;</h2></div>`;
+  } else if (slide.type === "empty") {
+    stage.innerHTML = `<div class="retro-card"><p class="eyebrow">RETROSPECTIVA</p><h2>Andriellen &amp; Felipe</h2><p class="retro-date">${esc(dateLabel)}</p><p>A retrospectiva está pronta para reunir as lembranças depois da festa. Quando as fotos, os vídeos e os recados chegarem à galeria, eles aparecerão aqui automaticamente, em ordem cronológica.</p></div>`;
+  } else if (slide.type === "intro") {
+    stage.innerHTML = `<div class="retro-card"><p class="eyebrow">RETROSPECTIVA</p><h2>Andriellen &amp; Felipe</h2><p class="retro-date">${esc(dateLabel)}</p><p>Uma sequência das lembranças compartilhadas por quem celebrou com a gente.</p></div>`;
+  } else if (slide.type === "closing") {
+    stage.innerHTML = `<div class="retro-card"><p class="eyebrow">OBRIGADO</p><h2>Que bom ter você com a gente</h2><p>Obrigado por fazer parte deste dia e por guardar estas lembranças conosco.</p><p class="retro-date">Com carinho, Andriellen &amp; Felipe</p></div>`;
+  } else if (slide.type === "photo") {
+    stage.innerHTML = `<figure class="retro-media"><img src="${esc(slide.item.url)}" alt="Foto compartilhada por ${esc(slide.item.name || "convidado")}">${retroCaption(slide.item)}</figure>`;
+    const img = $("img", stage);
+    const at = retro.index;
+    img.onerror = () => { if (retro.open && retro.index === at && !retro.paused) retro.timer = setTimeout(() => retroGo(at + 1), 600); };
+  } else if (slide.type === "video") {
+    stage.innerHTML = `<figure class="retro-media"><video src="${esc(slide.item.url)}" muted playsinline preload="auto" aria-label="Vídeo compartilhado por ${esc(slide.item.name || "convidado")}"></video>${retroCaption(slide.item)}</figure>`;
+    const video = $("video", stage);
+    const at = retro.index;
+    retro.video = video;
+    retro.videoElapsed = 0;
+    retro.videoStarted = Date.now();
+    video.muted = true;
+    const skip = delay => { if (retro.open && retro.index === at && !retro.paused) { retroClearTimers(); retro.timer = setTimeout(() => retroGo(at + 1), delay); } };
+    video.onended = () => { if (retro.open && retro.index === at) retroGo(at + 1); };
+    video.onerror = () => skip(600);
+    const armStall = () => { if (retro.stallTimer) clearTimeout(retro.stallTimer); retro.stallTimer = setTimeout(() => skip(0), 12000); };
+    video.onwaiting = armStall;
+    video.onstalled = armStall;
+    video.onplaying = () => { if (retro.stallTimer) clearTimeout(retro.stallTimer); retro.stallTimer = null; };
+    video.oncanplay = video.onplaying;
+    if (!retro.paused) video.play().catch(() => skip(3000));
+  }
+  retroSchedule();
+}
+
+function retroGo(index) {
+  if (!retro.open || !retro.slides.length) return;
+  const next = Math.min(Math.max(index, 0), retro.slides.length - 1);
+  if (next === retro.index && retro.slides[retro.index]?.type !== "loading") { retroSchedule(); return; }
+  retro.index = next;
+  retroRender();
+}
+
+function retroTogglePause() {
+  if (!retro.open) return;
+  retro.paused = !retro.paused;
+  if (retro.paused) {
+    retroClearTimers();
+    if (retro.video) { retro.videoElapsed += Date.now() - retro.videoStarted; retro.video.pause(); }
+  } else if (retro.video) {
+    retro.videoStarted = Date.now();
+    retro.video.play().catch(() => {});
+  }
+  const pauseBtn = $("[data-retro=pause]", retroEl);
+  pauseBtn.textContent = retro.paused ? "Continuar" : "Pausar";
+  pauseBtn.setAttribute("aria-pressed", String(retro.paused));
+  retroSchedule();
+}
+
+function retroToggleSound() {
+  if (!retro.video) return;
+  retro.video.muted = !retro.video.muted;
+  const soundBtn = $("[data-retro=sound]", retroEl);
+  soundBtn.textContent = retro.video.muted ? "Ativar som" : "Silenciar";
+  soundBtn.setAttribute("aria-pressed", String(!retro.video.muted));
+}
+
+async function retroOpen() {
+  if (retro.open || retro.loading) return;
+  const el = retroEnsure();
+  retro.open = true;
+  retro.loading = true;
+  retro.paused = false;
+  retro.slides = [{ type: "loading" }];
+  retro.index = 0;
+  el.hidden = false;
+  document.body.classList.add("retro-open");
+  retroRender();
+  $(".retro-close", el).focus();
+  try { await loadGallery(); } catch { /* mantém os itens já carregados, se houver */ }
+  retro.loading = false;
+  if (!retro.open) return;
+  retro.slides = retroBuildSlides();
+  retro.index = 0;
+  retroRender();
+}
+
+function retroClose() {
+  if (!retro.open) return;
+  retro.open = false;
+  retroClearTimers();
+  retroStopVideo();
+  if (retroEl) retroEl.hidden = true;
+  document.body.classList.remove("retro-open");
+  if (location.hash === "#retrospectiva") history.pushState(null, "", location.pathname + location.search);
+}
+
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#retrospectiva") retroOpen();
+  else retroClose();
+});
+if (location.hash === "#retrospectiva") retroOpen();
